@@ -99,7 +99,7 @@ const pill=(id,t)=>nav.insertAdjacentHTML('beforeend',`<a class="pill" href="#${
 const head=(id,t)=>`<h2 id="${id}">${esc(t)}</h2>`;
 const ans=h=>`<details><summary>Answer</summary>${h}</details>`;
 let html='';
-D.forEach(mod=>{
+const addModule=mod=>{
   pill('m'+mod.module,mod.module?'Module '+mod.module:'Exam focus');
   html+=head('m'+mod.module,mod.title);
   mod.slides.forEach((s,i)=>{
@@ -108,7 +108,8 @@ D.forEach(mod=>{
     s.blocks.forEach(b=>{html+=(b.h?`<h4>${md(b.h)}</h4>`:'')+(b.points?list(b.points):'')+(b.table?table(b.table):'')});
     html+=(s.tip?`<div class="tip">Exam tip: ${md(s.tip)}</div>`:'')+`<label class="tick"><input type="checkbox"${done.has(k)?' checked':''}>I have revised this</label></article>`;
   });
-});
+};
+D.filter(d=>d.module).forEach(addModule);
 const tagm=n=>n?'Module '+n:'Exam focus';
 const opt=a=>a&&a.length?list(a,'ol').replace('<ol>','<ol type="a">'):'';
 const low=new Set((D[0].outside||[]));
@@ -116,6 +117,11 @@ const flag=q=>low.has(q)?'<span class="tag">Low priority: not in PPTs</span>':''
 pill('scen','Scenarios');
 html+=head('scen','Scenario questions');
 D[0].questions.forEach((x,i)=>{html+=`<article class="card qa${more('s'+i)}"><div class="meta">Scenario | 5 marks</div><div>${md(x.q)}</div>${ans(list(x.a))}</article>`});
+pill('num','Numericals');
+html+=head('num','Numerical questions');
+D.forEach(mod=>mod.numericals.forEach((n,i)=>{
+  html+=`<article class="card qa${more(mod.module+'n'+i)}"><div class="meta">${tagm(mod.module)} | ${esc(n.topic)}${flag(n.q)}</div><div>${md(n.q)}</div>${ans(list(n.steps,'ol')+`<p><b>Answer:</b> ${md(n.answer)}</p>`)}</article>`;
+}));
 pill('mock','Mock paper');
 html+=head('mock','Practice paper (40 marks)');
 html+=`<p class="meta">Pattern: A 5 of 7, B 2 of 3, C two questions of 10 marks with a choice. Marks for A and B are a guess.</p>`;
@@ -125,11 +131,6 @@ html+=`<p class="meta">Pattern: A 5 of 7, B 2 of 3, C two questions of 10 marks 
     html+=(i?'<p class="or">OR</p>':'')+`<article class="card qa"><div class="meta">${x.label} | ${x.marks} marks</div><div>${md(x.q).replace(/\n\n/g,'<br><br>')}</div><details><summary>Answer</summary>${list(x.a)}</details></article>`;
   }));
 });
-pill('num','Numericals');
-html+=head('num','Numerical questions');
-D.forEach(mod=>mod.numericals.forEach((n,i)=>{
-  html+=`<article class="card qa${more(mod.module+'n'+i)}"><div class="meta">${tagm(mod.module)} | ${esc(n.topic)}${flag(n.q)}</div><div>${md(n.q)}</div>${ans(list(n.steps,'ol')+`<p><b>Answer:</b> ${md(n.answer)}</p>`)}</article>`;
-}));
 [1,2,5,10].forEach(mk=>{
   pill('q'+mk,mk+' mark');
   html+=head('q'+mk,mk+' mark questions');
@@ -137,6 +138,7 @@ D.forEach(mod=>mod.numericals.forEach((n,i)=>{
     html+=`<article class="card qa${more(mod.module+'.'+mod.questions.indexOf(x))}"><div class="meta">${tagm(mod.module)} | ${esc(x.topic)} | ${mk} mark${flag(x.q)}</div><div>${md(x.q)}</div>${opt(x.options)}${ans(list(x.a))}</article>`;
   }));
 });
+D.filter(d=>!d.module).forEach(addModule);
 m.innerHTML=html;
 const secs=[];
 [...m.children].forEach(el=>{
